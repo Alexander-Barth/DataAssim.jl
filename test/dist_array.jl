@@ -1,3 +1,4 @@
+using Test
 using MPI
 
 struct DistribArray{T,N,TA <: AbstractArray{T,N}} <: AbstractArray{T,N}
@@ -12,26 +13,15 @@ import Base: Array, ndims, size
 # gather all individual array to a big array on all process
 Base.Array(DA::DistribArray) = collect(DA)
 
+function DistribArray(comm::MPI.Comm,array::AbstractArray{T,N},dim::Integer) where {T,N}
+    world_sz = MPI.Comm_size(comm)
 
-MPI.Init()
-comm = MPI.COMM_WORLD
-world_sz = MPI.Comm_size(comm)
-
-rank = MPI.Comm_rank(comm)
-T = Int8
-
-array = ones(T,3 + rank,4) .+ T(10*rank)
-N = ndims(array)
-shapes = Vector{NTuple{N,Int}}(undef,world_sz)
-dim = 1
-
-
-function DistribArray(comm::MPI.Comm,array::AbstractArray,dim::Integer)
+    shapes = Vector{NTuple{N,Int}}(undef,world_sz)
     for i = 0:(MPI.Comm_size(comm)-1)
         shapes[i+1] = MPI.bcast(size(array),comm; root=i)
     end
 
-    DA = DistribArray(array,comm,shapes,dim)
+    return DistribArray(array,comm,shapes,dim)
 end
 
 
@@ -79,14 +69,23 @@ function Base.getindex(DA::DistribArray{T,N},ind::CartesianIndex{N}) where {T,N}
 end
 
 
+
+MPI.Init()
+comm = MPI.COMM_WORLD
+world_sz = MPI.Comm_size(comm)
+
+rank = MPI.Comm_rank(comm)
+T = Int8
+
+arrays = [ones(T,3 + i,4) .+ T(10*i) for i = 0:world_sz-1]
+
+array = arrays[rank+1]
+dim = 1
+
 DA = DistribArray(comm,array,dim)
 
 @show DA.shapes
-
-eltype(DA)
 @show size(DA)
-
-ind = (18,1)
 
 @show DA[2,1]
 
@@ -96,6 +95,10 @@ if rank == 0
 end
 
 @show Array(DA)
+CA = cat(arrays...,dims=dim)
+
+@test Array(DA) == CA
 
 
-@code_warntype DA[2,1]
+
+#@code_warntype DA[2,1]
