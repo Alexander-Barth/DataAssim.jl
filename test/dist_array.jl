@@ -102,7 +102,7 @@ function Base.getindex(DA::DistribArray{T,N}, I::Vararg{Union{Integer,Colon,Abst
     sendbuf = DA.array[local_inds...]
 
     # gather all parts in buf
-    otherlen = prod(length(indices_vec[j]) for j in 1:N if j != dim)
+    otherlen = prod(length(indices_vec[j]) for j in 1:N if j != dim, init=1)
     counts = length.(positions) .* otherlen
     buf = Vector{T}(undef, sum(counts))
     MPI.Allgatherv!(sendbuf, MPI.VBuffer(buf, counts), DA.comm)
@@ -125,6 +125,27 @@ function Base.getindex(DA::DistribArray{T,N},ind::CartesianIndex{N}) where {T,N}
 end
 
 
+# Not collective: any rank can call this on its own
+localpart(DA::DistribArray) = DA.array
+
+function localpartindex(DA::DistribArray{T,N}) where {T,N}
+    rank1 = MPI.Comm_rank(DA.comm) + 1
+    dim = DA.dim
+
+    # number of global indices owned by the lower ranks
+    base = sum(s -> s[dim], view(DA.shapes, 1:rank1-1), init=0)
+
+    ranges = ntuple(N) do j
+        n = DA.shapes[rank1][j]
+        if j == dim
+            base .+ (1:n)
+        else
+            (1:n)
+        end
+    end
+
+    return CartesianIndices(ranges)
+end
 
 MPI.Init()
 comm = MPI.COMM_WORLD
@@ -167,7 +188,15 @@ if world_sz > 1
                  (m,), (1:15,))
         @test DA[inds...] == CA[inds...]
     end
+
 end
 
 
 #@code_warntype DA[2,1]
+
+A = localpart(DA)
+I = localpartindex(DA)
+
+@test A === DA.array
+@test size(I) == size(A)
+@test A == CA[I]
