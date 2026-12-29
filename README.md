@@ -22,10 +22,6 @@ The packages implements various data assimilation methods:
   * Ensemble Transform Kalman Filter (EAKF, [Anderson, 2001](https://doi.org/10.1175/1520-0493(2001)129<2884:AEAKFF>2.0.CO;2))
   * Error-subspace Transform Kalman Filter (ESTKF, [Nerger et al., 2012](https://doi.org/10.1175/MWR-D-11-00102.1))
 
-The Julia code is ported from the Matlab/Octave code generated in the frame of the Sangoma project (http://data-assimilation.net/).
-
-
-
 ## Example
 
 An example of using to package is available as a [jupyter-notebook](https://nbviewer.jupyter.org/github/Alexander-Barth/DataAssim.jl/blob/master/examples/example.ipynb).
@@ -50,3 +46,8 @@ https://user-images.githubusercontent.com/9881475/158639340-fe7ae9d7-20ee-4c73-9
 Most of the algorithms are described in the review article:
 
 Sanita Vetra-Carvalho, Peter Jan van Leeuwen, Lars Nerger, Alexander Barth, M. Umer Altaf, Pierre Brasseur, Paul Kirchgessner, and Jean-Marie Beckers. State-of-the-art stochastic data assimilation methods for high-dimensional non-Gaussian problems. Tellus A: Dynamic Meteorology and Oceanography, 70(1):1445364, 2018. doi: [10.1080/16000870.2018.1445364](https://doi.org/10.1080/16000870.2018.1445364).
+
+# Acknowledgements
+
+The Julia code is ported from the Matlab/Octave code generated in the frame of the EU project [Sangoma](http://data-assimilation.net/), grand agreement [283580](https://cordis.europa.eu/project/id/283580).
+The development of this package is also supported by the EU project [COMEDI](https://comedi.nersc.no/), grant agreement [101296319](https://cordis.europa.eu/project/id/101296319).
