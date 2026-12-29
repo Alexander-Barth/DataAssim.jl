@@ -1,6 +1,17 @@
 using Test
 using MPI
 
+# computes the shape of the array of size `sz` after applying the indexes
+# size(a[indexes...]) == _shape_after_slice(size(a),indexes...)
+
+# the difficulty here is to make the size inferrable by the compiler
+@inline _shape_after_slice(sz,indexes...) = __sh(sz,(),1,indexes...)
+@inline __sh(sz,sh,n,i::Integer,indexes...) = __sh(sz,sh,               n+1,indexes...)
+@inline __sh(sz,sh,n,i::Colon,  indexes...) = __sh(sz,(sh...,sz[n]),    n+1,indexes...)
+@inline __sh(sz,sh,n,i,         indexes...) = __sh(sz,(sh...,length(i)),n+1,indexes...)
+@inline __sh(sz,sh,n) = sh
+
+
 struct DistribArray{T,N,TA <: AbstractArray{T,N}} <: AbstractArray{T,N}
     array::TA
     comm::MPI.Comm
@@ -27,8 +38,8 @@ end
 
 function Base.size(DA::DistribArray{T,N}) where {T,N}
     ntuple(N) do i
-        if i == dim
-            sum(getindex.(DA.shapes,Ref(i)))
+        if i == DA.dim
+            sum(shape -> shape[i],DA.shapes)
         else
             DA.shapes[1][i]
         end
@@ -36,14 +47,16 @@ function Base.size(DA::DistribArray{T,N}) where {T,N}
 end
 
 
-function Base.getindex(DA::DistribArray{T,N},ind...) where {T,N}
+function Base.getindex(DA::DistribArray{T,N},ind::Vararg{Int,N}) where {T,N}
+    @boundscheck checkbounds(DA, ind...)
+
     dim = DA.dim
     base = 0
-    v = Ref(zero(T))
 
-    for i = 1:length(DA.shapes)
-        if base < ind[dim] .<= (base + DA.shapes[i][dim])
+    for (i,shape) in enumerate(DA.shapes)
+        if base < ind[dim] .<= (base + shape[dim])
 
+            v = Ref{T}()
             if i == MPI.Comm_rank(DA.comm)+1
                 local_ind = let base=base
                     ntuple(N) do j
@@ -60,7 +73,7 @@ function Base.getindex(DA::DistribArray{T,N},ind...) where {T,N}
             return v[]
         end
 
-        base += DA.shapes[i][dim]
+        base += shape[dim]
     end
 end
 
@@ -98,7 +111,8 @@ end
 @show Array(DA)
 
 @test Array(DA) == CA
+@test_throws BoundsError DA[0,1]
 
-
+#DA[1:2,1:2]
 
 #@code_warntype DA[2,1]
