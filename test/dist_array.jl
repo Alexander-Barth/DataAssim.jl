@@ -41,10 +41,10 @@ function Base.getindex(DA::DistribArray{T,N},ind...) where {T,N}
     base = 0
     v = Ref(zero(T))
 
-    for i = 0:(MPI.Comm_size(DA.comm)-1)
-        if base < ind[dim] .<= (base + DA.shapes[i+1][dim])
+    for i = 1:length(DA.shapes)
+        if base < ind[dim] .<= (base + DA.shapes[i][dim])
 
-            if i == MPI.Comm_rank(DA.comm)
+            if i == MPI.Comm_rank(DA.comm)+1
                 local_ind = let base=base
                     ntuple(N) do j
                         if j == DA.dim
@@ -56,11 +56,11 @@ function Base.getindex(DA::DistribArray{T,N},ind...) where {T,N}
                 end
                 v[] = DA.array[local_ind...]
             end
-            MPI.Bcast!(v,DA.comm; root=i)
+            MPI.Bcast!(v,DA.comm; root=i-1)
             return v[]
         end
 
-        base += DA.shapes[i+1][dim]
+        base += DA.shapes[i][dim]
     end
 end
 
