@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 540" width="600" height="540" xmlns:c2pa="http://c2pa.org/manifest">
+  <style>
+    .logo {
+      font-size: 75px;
+      font-family: 'Liberation Sans', Arial, sans-serif;
+      font-weight: 700;
+      fill: #444;
+    }
+    .jl {
+      fill: #999;
+    }
+  </style>
+  <title>DataAssim.jl</title>
+  <g fill="none" stroke="#8b949e" stroke-linecap="round">
+    <path d="M 40 272.4 C 85 293.8, 140 368, 180 330 C 220 292, 141 101.2, 300 130 C 459 158.8, 380 292, 420 330 C 460 368, 515 396.2, 560 364" stroke-width="3" opacity="0.4"/>
+    <path d="M 40 301.2 C 85 319.4, 140 368, 180 330 C 220 292, 173 115.6, 300 130 C 427 144.4, 380 292, 420 330 C 460 368, 515 370.6, 560 332" stroke-width="3" opacity="0.65"/>
+    <path d="M 40 358.8 C 85 370.6, 140 368, 180 330 C 220 292, 237 144.4, 300 130 C 363 115.6, 380 292, 420 330 C 460 368, 515 319.4, 560 268" stroke-width="3" opacity="0.65"/>
+    <path d="M 40 387.6 C 85 396.2, 140 368, 180 330 C 220 292, 269 158.8, 300 130 C 331 101.2, 380 292, 420 330 C 460 368, 515 293.8, 560 236" stroke-width="3" opacity="0.4"/>
+    <path d="M 40 330.0 C 85 345.0, 140 368, 180 330 C 220 292, 205 130.0, 300 130 C 395 130.0, 380 292, 420 330 C 460 368, 515 345.0, 560 300" stroke-width="8"/>
+  </g>
+  <circle cx="180" cy="330" r="56" fill="#CB3C33"/>
+  <circle cx="300" cy="130" r="56" fill="#389826"/>
+  <circle cx="420" cy="330" r="56" fill="#9558B2"/>
+  <g transform="translate(300 480)">
+    <text x="0" y="0" class="logo" text-anchor="middle">DataAssim<tspan class="jl">.jl</tspan></text>
+  </g>
+</svg>

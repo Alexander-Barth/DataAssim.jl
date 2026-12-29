@@ -1,5 +1,5 @@
 # DataAssim
-<div align="center"> <img src="docs/src/assets/logo.png"></img></div>
+<div align="center"> <img src="docs/src/assets/logo.svg"></img></div>
 
 [![Build Status](https://github.com/Alexander-Barth/DataAssim.jl/workflows/CI/badge.svg)](https://github.com/Alexander-Barth/DataAssim.jl/actions)
 [![Build Status Windows](https://ci.appveyor.com/api/projects/status/github/Alexander-Barth/DataAssim.jl?branch=master&svg=true)](https://ci.appveyor.com/project/Alexander-Barth/dataassim-jl)
