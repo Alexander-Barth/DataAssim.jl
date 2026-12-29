@@ -7,9 +7,7 @@
 [![documentation dev](https://img.shields.io/badge/docs-dev-blue.svg)](https://alexander-barth.github.io/DataAssim.jl/dev/)
 
 
-
 The packages implements various data assimilation methods:
-
 
 * (Extended) Kalman Filter
 * Incremental 4D-Var ([Courtier et al., 1994](https://doi.org/10.1002/qj.49712051912))
@@ -26,8 +24,6 @@ The packages implements various data assimilation methods:
 
 An example of using to package is available as a [jupyter-notebook](https://nbviewer.jupyter.org/github/Alexander-Barth/DataAssim.jl/blob/master/examples/example.ipynb).
 
-
-
 ### Kalman Filter
 
 The example below is the result of the Kalman Filter. The red elipse corresponds to the model forecast (Gaussian probability density function), the blue elipse corresponds to the observations and the purple elipse is the analysis (after assimilation).
@@ -40,14 +36,13 @@ The example below is the result of the Ensemble Transform Kalman Filter. The red
 
 https://user-images.githubusercontent.com/9881475/158639340-fe7ae9d7-20ee-4c73-9f02-ade9b89685fa.mp4
 
-
 ## Reference
 
 Most of the algorithms are described in the review article:
 
 Sanita Vetra-Carvalho, Peter Jan van Leeuwen, Lars Nerger, Alexander Barth, M. Umer Altaf, Pierre Brasseur, Paul Kirchgessner, and Jean-Marie Beckers. State-of-the-art stochastic data assimilation methods for high-dimensional non-Gaussian problems. Tellus A: Dynamic Meteorology and Oceanography, 70(1):1445364, 2018. doi: [10.1080/16000870.2018.1445364](https://doi.org/10.1080/16000870.2018.1445364).
 
-# Acknowledgements
+## Acknowledgements
 
 The Julia code is ported from the Matlab/Octave code generated in the frame of the EU project [Sangoma](http://data-assimilation.net/), grand agreement [283580](https://cordis.europa.eu/project/id/283580).
 The development of this package is also supported by the EU project [COMEDI](https://comedi.nersc.no/), grant agreement [101296319](https://cordis.europa.eu/project/id/101296319).
