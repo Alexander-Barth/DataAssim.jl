@@ -12,15 +12,15 @@ The packages implements various data assimilation methods:
 
 
 * (Extended) Kalman Filter
-* Incremental 4D-Var
+* Incremental 4D-Var ([Courtier et al., 1994](https://doi.org/10.1002/qj.49712051912))
 * Ensemble methods (local or global):
-  * Ensemble Kalman Filter (EnKF)
-  * Singular Evolutive Interpolated Kalman ﬁlter (SEIK)
-  * Ensemble Transform Kalman Filter (ETKF)
-  * Ensemble Square Root Filter (EnSRF)
-  * Ensemble Square Root Filter with serial processing of the observations (serialEnSRF)
-  * Ensemble Transform Kalman Filter (EAKF)
-  * Error-subspace Transform Kalman Filter (ESTKF)
+  * Ensemble Kalman Filter (EnKF, [Evensen, 1994](https://doi.org/10.1029/94JC00572), [Burgers et al., 1998](https://doi.org/10.1175/1520-0493(1998)126<1719:ASITEK>2.0.CO;2))
+  * Singular Evolutive Interpolated Kalman filter (SEIK, [Pham et al., 2001](https://doi.org/10.1175/1520-0493(2001)129<1194:SMFSDA>2.0.CO;2))
+  * Ensemble Transform Kalman Filter (ETKF, [Bishop et al., 2001](https://doi.org/10.1175/1520-0493(2001)129<0420:ASWTET>2.0.CO;2))
+  * Ensemble Square Root Filter (EnSRF, [Whitaker and Hamill, 2002](https://doi.org/10.1175/1520-0493(2002)130<1913:EDAWPO>2.0.CO;2))
+  * Ensemble Square Root Filter with serial processing of the observations (serialEnSRF, [Whitaker and Hamill, 2002](https://doi.org/10.1175/1520-0493(2002)130<1913:EDAWPO>2.0.CO;2))
+  * Ensemble Transform Kalman Filter (EAKF, [Anderson, 2001](https://doi.org/10.1175/1520-0493(2001)129<2884:AEAKFF>2.0.CO;2))
+  * Error-subspace Transform Kalman Filter (ESTKF, [Nerger et al., 2012](https://doi.org/10.1175/MWR-D-11-00102.1))
 
 The Julia code is ported from the Matlab/Octave code generated in the frame of the Sangoma project (http://data-assimilation.net/).
 
