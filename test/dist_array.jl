@@ -17,8 +17,8 @@ function DistribArray(comm::MPI.Comm,array::AbstractArray{T,N},dim::Integer) whe
     world_sz = MPI.Comm_size(comm)
 
     shapes = Vector{NTuple{N,Int}}(undef,world_sz)
-    for i = 0:(MPI.Comm_size(comm)-1)
-        shapes[i+1] = MPI.bcast(size(array),comm; root=i)
+    for i = 1:world_sz
+        shapes[i] = MPI.bcast(size(array),comm; root=i-1)
     end
 
     return DistribArray(array,comm,shapes,dim)
@@ -76,16 +76,17 @@ world_sz = MPI.Comm_size(comm)
 
 rank = MPI.Comm_rank(comm)
 T = Int8
+dim = 1
 
 arrays = [ones(T,3 + i,4) .+ T(10*i) for i = 0:world_sz-1]
+CA = cat(arrays...,dims=dim)
 
 array = arrays[rank+1]
-dim = 1
 
 DA = DistribArray(comm,array,dim)
 
 @show DA.shapes
-@show size(DA)
+@test size(DA) == size(CA)
 
 @show DA[2,1]
 
@@ -95,7 +96,6 @@ if rank == 0
 end
 
 @show Array(DA)
-CA = cat(arrays...,dims=dim)
 
 @test Array(DA) == CA
 
