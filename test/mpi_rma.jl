@@ -1,5 +1,6 @@
 using MPI
 
+import Base: Array, ndims, size, getindex, setindex!
 
 struct DistribArray{T,N,TA <: AbstractArray{T,N}} <: AbstractArray{T,N}
     array::TA
@@ -20,6 +21,33 @@ function DistribArray(comm::MPI.Comm,array::AbstractArray{T,N},dim::Integer) whe
     return DistribArray(array,comm,shapes,dim)
 end
 
+
+function locate(da::DistribArray,inds...)
+    ends = zeros(Int,length(da.shapes) + 1)
+    for i = 1:length(da.shapes)
+        ends[i+1] += da.shapes[i][dim]
+    end
+
+    for i = 1:length(da.shapes)
+        if ends[i] < inds[dim] <= ends[i+1]
+            target_rank1 = i
+            target_ind = inds[dim] - ends[i]
+            return target_rank1, target_ind
+        end
+    end
+end
+
+
+function Base.size(DA::DistribArray{T,N}) where {T,N}
+    ntuple(N) do i
+        if i == DA.dim
+            sum(shape -> shape[i],DA.shapes)
+        else
+            DA.shapes[1][i]
+        end
+    end
+end
+
 struct OneSideDistribArray{T,N,TA <: DistribArray{T,N}} <: AbstractArray{T,N}
     da::TA
     win::MPI.Win
@@ -35,6 +63,12 @@ fence(A::OneSideDistribArray,assert = 0) = MPI.Win_fence(assert, A.win)
 free(A::OneSideDistribArray) = MPI.free(A.win)
 
 
+function setindex!(A::OneSideDistribArray{T}, X, inds...) where T
+    target_rank1, target_ind = locate(da.da,inds...)
+    target_displacement = target_ind - 1
+    MPI.Put(T[X], 1, target_rank1-1, target_displacement, A.win)
+end
+
 MPI.Init()
 comm = MPI.COMM_WORLD
 nranks = MPI.Comm_size(MPI.COMM_WORLD)
@@ -43,7 +77,7 @@ rank1 = MPI.Comm_rank(MPI.COMM_WORLD)+1
 T = Int16
 dim  = 1
 #arrays = [ones(T,nranks) .+ T(10*i) for i = 1:nranks]
-arrays = [ones(T,5) .+ T(10*i) for i = 1:nranks]
+arrays = [-ones(T,5) for i = 1:nranks]
 #arrays = [T(10*i) for i = 1:nranks]
 CA = cat(arrays...,dims=dim)
 
@@ -51,19 +85,12 @@ array = arrays[rank1]
 
 da = OneSideDistribArray(DistribArray(comm,array,dim))
 
-win = da.win
-
 # start the communication epoch
 
 fence(da)
 
-# each rank writes to exposed windows of rank 0
-# Signature: obj, target_rank, target_displacement, window
-obj = rank1 - 1
-target_rank = 0
-target_displacement = rank1 - 1
+da[rank1] = rank1+100
 
-MPI.Put(obj, target_rank, target_displacement, win)
 
 # finish the communication epoch
 fence(da)
@@ -71,11 +98,13 @@ fence(da)
 # print window content on all ranks
 for j in 1:nranks
     if rank1 == j
-        println("After Put, Rank $rank1:")
+        println("After Put, Rank1 $rank1:")
         @show array
     end
     MPI.Barrier(comm)
 end
+
+#=
 rank1 == 1 && println()
 
 #### now, let's MPI.Get on all ranks
@@ -85,7 +114,7 @@ fence(da)
 
 # each rank reads from exposed windows of rank 0
 target_rank = 0
-MPI.Get(array, target_rank, win)
+MPI.Get(array, target_rank, da.win)
 # finish the communication epoch
 
 fence(da)
@@ -100,3 +129,4 @@ for j in 1:nranks
 end
 
 free(da)
+=#
