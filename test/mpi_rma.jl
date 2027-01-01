@@ -78,14 +78,20 @@ end
 function setindex!(A::RMADistribArray{T}, X, inds...) where T
     target_rank1, target_ind = locate(A.da,inds...)
     target_displacement = LinearIndices(A.da.shapes[target_rank1])[target_ind...]
-    MPI.Put(T[X], 1, target_rank1-1, target_displacement-1, A.win)
+    MPI.Put!(T[X], A.win; rank = target_rank1-1, disp = target_displacement-1)
 end
 
 function getindex(A::RMADistribArray{T}, inds...) where T
     target_rank1, target_ind = locate(A.da,inds...)
     target_displacement = LinearIndices(A.da.shapes[target_rank1])[target_ind...]
     X = zeros(T,1)
-    MPI.Get(X, 1, target_rank1-1, target_displacement-1, A.win)
+
+    rank = target_rank1-1
+    disp = target_displacement-1
+
+    MPI.Win_lock(A.win; rank, type=:shared)
+    MPI.Get!(X, A.win; rank, disp)
+    MPI.Win_unlock(A.win; rank)
     return X[1]
 end
 
@@ -97,23 +103,23 @@ rank1 = MPI.Comm_rank(MPI.COMM_WORLD)+1
 
 T = Int16
 dim  = 1
-arrays = [-ones(T,5) for i = 1:nranks]
+arrays = [-ones(T,5,2) for i = 1:nranks]
 CA = cat(arrays...,dims=dim)
 
 array = arrays[rank1]
 
 da_ = DistribArray(comm,array,dim);
+da = RMADistribArray(da_)
 
 @test size(da_) == size(CA)
 @test size(da) == size(CA)
 
-da = RMADistribArray(da_)
 
 # start the communication epoch
 
 fence(da)
 
-da[rank1] = rank1+100
+da[rank1,1] = rank1+100
 
 
 # finish the communication epoch
@@ -123,7 +129,7 @@ fence(da)
 for j in 1:nranks
     if rank1 == j
         println("After Put, Rank1 $rank1:")
-        @show array
+        display(array)
     end
     MPI.Barrier(comm)
 end
@@ -134,8 +140,12 @@ rank1 == 1 && println()
 fence(da)
 
 # each rank reads from exposed windows of rank 0
-target_rank = 0
-@show da[rank1]
+for j in 1:nranks
+    if rank1 == j
+        println("getindex $rank1: ",da[1,1])
+    end
+    MPI.Barrier(comm)
+end
 
 fence(da)
 
@@ -143,7 +153,7 @@ fence(da)
 for j in 1:nranks
     if rank1 == j
         println("After Get, Rank $rank1:")
-        @show array
+        display(array)
     end
     MPI.Barrier(comm)
 end
