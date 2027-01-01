@@ -1,4 +1,5 @@
 using MPI
+using Test
 
 import Base: Array, ndims, size, getindex, setindex!
 
@@ -50,21 +51,23 @@ function Base.size(DA::DistribArray{T,N}) where {T,N}
     end
 end
 
-struct OneSideDistribArray{T,N,TA <: DistribArray{T,N}} <: AbstractArray{T,N}
+struct RMADistribArray{T,N,TA <: DistribArray{T,N}} <: AbstractArray{T,N}
     da::TA
     win::MPI.Win
 end
 
-function OneSideDistribArray(da::DistribArray)
+Base.size(A::RMADistribArray)  = size(A.da)
+
+function RMADistribArray(da::DistribArray)
     win = MPI.Win_create(da.array, da.comm)
-    return OneSideDistribArray(da,win)
+    return RMADistribArray(da,win)
 end
 
-fence(A::OneSideDistribArray,assert = 0) = MPI.Win_fence(assert, A.win)
-free(A::OneSideDistribArray) = MPI.free(A.win)
+fence(A::RMADistribArray,assert = 0) = MPI.Win_fence(assert, A.win)
+free(A::RMADistribArray) = MPI.free(A.win)
 
-function OneSideDistribArray(f::Function,da::DistribArray)
-    A = OneSideDistribArray(da);
+function RMADistribArray(f::Function,da::DistribArray)
+    A = RMADistribArray(da);
     try
         f(A)
     finally
@@ -72,13 +75,13 @@ function OneSideDistribArray(f::Function,da::DistribArray)
     end
 end
 
-function setindex!(A::OneSideDistribArray{T}, X, inds...) where T
+function setindex!(A::RMADistribArray{T}, X, inds...) where T
     target_rank1, target_ind = locate(A.da,inds...)
     target_displacement = LinearIndices(A.da.shapes[target_rank1])[target_ind...]
     MPI.Put(T[X], 1, target_rank1-1, target_displacement-1, A.win)
 end
 
-function getindex(A::OneSideDistribArray{T}, inds...) where T
+function getindex(A::RMADistribArray{T}, inds...) where T
     target_rank1, target_ind = locate(A.da,inds...)
     target_displacement = LinearIndices(A.da.shapes[target_rank1])[target_ind...]
     X = zeros(T,1)
@@ -99,7 +102,12 @@ CA = cat(arrays...,dims=dim)
 
 array = arrays[rank1]
 
-da = OneSideDistribArray(DistribArray(comm,array,dim))
+da_ = DistribArray(comm,array,dim);
+
+@test size(da_) == size(CA)
+@test size(da) == size(CA)
+
+da = RMADistribArray(da_)
 
 # start the communication epoch
 
