@@ -1,0 +1,95 @@
+using MPI
+
+
+struct DistribArray{T,N,TA <: AbstractArray{T,N}} <: AbstractArray{T,N}
+    array::TA
+    comm::MPI.Comm
+    shapes::Vector{NTuple{N,Int}}
+    dim::Int
+end
+
+
+function DistribArray(comm::MPI.Comm,array::AbstractArray{T,N},dim::Integer) where {T,N}
+    nranks = MPI.Comm_size(comm)
+
+    shapes = Vector{NTuple{N,Int}}(undef,nranks)
+    for i = 1:nranks
+        shapes[i] = MPI.bcast(size(array),comm; root=i-1)
+    end
+
+    return DistribArray(array,comm,shapes,dim)
+end
+
+struct OneSideDistribArray{T,N,TA <: DistribArray{T,N}} <: AbstractArray{T,N}
+    da::TA
+    win::MPI.Win
+end
+
+function OneSideDistribArray(da::DistribArray)
+    win = MPI.Win_create(da.array, da.comm)
+    return OneSideDistribArray(da,win)
+end
+
+MPI.Init()
+comm = MPI.COMM_WORLD
+nranks = MPI.Comm_size(MPI.COMM_WORLD)
+rank1 = MPI.Comm_rank(MPI.COMM_WORLD)+1
+
+T = Int16
+dim  = 1
+arrays = [ones(T,10) .+ T(10*i) for i = 1:nranks]
+CA = cat(arrays...,dims=dim)
+
+array = arrays[rank1]
+
+da = DistribArray(comm,array,dim)
+
+osda = OneSideDistribArray(da)
+
+#win = osda.win
+win = MPI.Win_create(array, comm)
+
+#### first, let's MPI.Put on all ranks
+
+# start the communication epoch
+MPI.Win_fence(0, win)
+# each rank writes to exposed windows of rank 0
+# Signature: obj, target_rank, target_displacement, window
+obj = rank1 - 1
+target_rank = 0
+target_displacement = rank1 - 1
+
+MPI.Put(obj, target_rank, target_displacement, win)
+
+# finish the communication epoch
+MPI.Win_fence(0, win)
+# print window content on all ranks
+for j in 1:nranks
+    if rank1 == j
+        println("After Put, Rank $rank1:")
+        @show array
+    end
+    MPI.Barrier(comm)
+end
+rank1 == 1 && println()
+
+#### now, let's MPI.Get on all ranks
+
+# start the communication epoch
+MPI.Win_fence(0, win)
+# each rank reads from exposed windows of rank 0
+target_rank = 0
+MPI.Get(array, target_rank, win)
+# finish the communication epoch
+MPI.Win_fence(0, win)
+# print window content on all ranks
+for j in 1:nranks
+    if rank1 == j
+        println("After Get, Rank $rank1:")
+        @show array
+    end
+    MPI.Barrier(comm)
+end
+
+# free window
+MPI.free(win)
