@@ -24,6 +24,7 @@ end
 
 
 function locate(da::DistribArray{T,N},inds...) where {T,N}
+    dim = da.dim
     ends = zeros(Int,length(da.shapes) + 1)
     for i = 1:length(da.shapes)
         ends[i+1] = ends[i] + da.shapes[i][dim]
@@ -79,7 +80,13 @@ function setindex!(A::RMADistribArray{T}, X, inds...) where T
     target_rank1, target_ind = locate(A.da,inds...)
     target_displacement = LinearIndices(A.da.shapes[target_rank1])[target_ind...]
     buffer = T[X]
-    MPI.Put!(buffer, A.win; rank = target_rank1-1, disp = target_displacement-1)
+
+    rank = target_rank1-1
+    disp = target_displacement-1
+
+    MPI.Win_lock(A.win; rank, type=:exclusive)
+    MPI.Put!(buffer, A.win; rank, disp)
+    MPI.Win_unlock(A.win; rank)
 end
 
 function getindex(A::RMADistribArray{T}, inds...) where T
@@ -116,15 +123,9 @@ da = RMADistribArray(da_)
 @test size(da) == size(CA)
 
 
-# start the communication epoch
-
-fence(da)
-
 da[rank1,1] = rank1+100
 
-
-# finish the communication epoch
-fence(da)
+MPI.Barrier(comm)
 
 # print window content on all ranks
 for j in 1:nranks
@@ -138,8 +139,6 @@ end
 
 rank1 == 1 && println()
 
-fence(da)
-
 # each rank reads from exposed windows of rank 0
 for j in 1:nranks
     if rank1 == j
@@ -147,8 +146,6 @@ for j in 1:nranks
     end
     MPI.Barrier(comm)
 end
-
-fence(da)
 
 # print window content on all ranks
 for j in 1:nranks
