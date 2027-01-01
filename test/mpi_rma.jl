@@ -26,14 +26,14 @@ end
 function locate(da::DistribArray{T,N},inds...) where {T,N}
     ends = zeros(Int,length(da.shapes) + 1)
     for i = 1:length(da.shapes)
-        ends[i+1] += da.shapes[i][dim]
+        ends[i+1] = ends[i] + da.shapes[i][dim]
     end
 
     for i = 1:length(da.shapes)
         if ends[i] < inds[dim] <= ends[i+1]
             target_rank1 = i
             target_ind = ntuple(N) do j
-                (j == dim ? inds[dim] - ends[i] : inds[j])
+                (j == dim ? inds[dim] .- ends[i] : inds[j])
             end
             return target_rank1, target_ind
         end
@@ -78,21 +78,22 @@ end
 function setindex!(A::RMADistribArray{T}, X, inds...) where T
     target_rank1, target_ind = locate(A.da,inds...)
     target_displacement = LinearIndices(A.da.shapes[target_rank1])[target_ind...]
-    MPI.Put!(T[X], A.win; rank = target_rank1-1, disp = target_displacement-1)
+    buffer = T[X]
+    MPI.Put!(buffer, A.win; rank = target_rank1-1, disp = target_displacement-1)
 end
 
 function getindex(A::RMADistribArray{T}, inds...) where T
     target_rank1, target_ind = locate(A.da,inds...)
     target_displacement = LinearIndices(A.da.shapes[target_rank1])[target_ind...]
-    X = zeros(T,1)
+    buffer = Vector{T}(undef,1)
 
     rank = target_rank1-1
     disp = target_displacement-1
 
     MPI.Win_lock(A.win; rank, type=:shared)
-    MPI.Get!(X, A.win; rank, disp)
+    MPI.Get!(buffer, A.win; rank, disp)
     MPI.Win_unlock(A.win; rank)
-    return X[1]
+    return buffer[1]
 end
 
 
@@ -101,7 +102,7 @@ comm = MPI.COMM_WORLD
 nranks = MPI.Comm_size(MPI.COMM_WORLD)
 rank1 = MPI.Comm_rank(MPI.COMM_WORLD)+1
 
-T = Int16
+T = Int64
 dim  = 1
 arrays = [-ones(T,5,2) for i = 1:nranks]
 CA = cat(arrays...,dims=dim)
