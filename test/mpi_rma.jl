@@ -31,7 +31,9 @@ function locate(da::DistribArray{T,N},inds...) where {T,N}
     for i = 1:length(da.shapes)
         if ends[i] < inds[dim] <= ends[i+1]
             target_rank1 = i
-            target_ind = inds[dim] - ends[i]
+            target_ind = ntuple(N) do j
+                (j == dim ? inds[dim] - ends[i] : inds[j])
+            end
             return target_rank1, target_ind
         end
     end
@@ -72,15 +74,15 @@ end
 
 function setindex!(A::OneSideDistribArray{T}, X, inds...) where T
     target_rank1, target_ind = locate(A.da,inds...)
-    target_displacement = target_ind - 1
-    MPI.Put(T[X], 1, target_rank1-1, target_displacement, A.win)
+    target_displacement = LinearIndices(A.da.shapes[target_rank1])[target_ind...]
+    MPI.Put(T[X], 1, target_rank1-1, target_displacement-1, A.win)
 end
 
 function getindex(A::OneSideDistribArray{T}, inds...) where T
     target_rank1, target_ind = locate(A.da,inds...)
-    target_displacement = target_ind - 1
+    target_displacement = LinearIndices(A.da.shapes[target_rank1])[target_ind...]
     X = zeros(T,1)
-    MPI.Get(X, 1, target_rank1-1, target_displacement, A.win)
+    MPI.Get(X, 1, target_rank1-1, target_displacement-1, A.win)
     return X[1]
 end
 
