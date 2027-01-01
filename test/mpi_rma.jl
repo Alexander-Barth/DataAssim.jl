@@ -69,6 +69,15 @@ function setindex!(A::OneSideDistribArray{T}, X, inds...) where T
     MPI.Put(T[X], 1, target_rank1-1, target_displacement, A.win)
 end
 
+function getindex(A::OneSideDistribArray{T}, inds...) where T
+    target_rank1, target_ind = locate(da.da,inds...)
+    target_displacement = target_ind - 1
+    X = zeros(T,1)
+    MPI.Get(X, 1, target_rank1-1, target_displacement, A.win)
+    return X[1]
+end
+
+
 MPI.Init()
 comm = MPI.COMM_WORLD
 nranks = MPI.Comm_size(MPI.COMM_WORLD)
@@ -76,9 +85,7 @@ rank1 = MPI.Comm_rank(MPI.COMM_WORLD)+1
 
 T = Int16
 dim  = 1
-#arrays = [ones(T,nranks) .+ T(10*i) for i = 1:nranks]
 arrays = [-ones(T,5) for i = 1:nranks]
-#arrays = [T(10*i) for i = 1:nranks]
 CA = cat(arrays...,dims=dim)
 
 array = arrays[rank1]
@@ -104,18 +111,14 @@ for j in 1:nranks
     MPI.Barrier(comm)
 end
 
-#=
+
 rank1 == 1 && println()
 
-#### now, let's MPI.Get on all ranks
-
-# start the communication epoch
 fence(da)
 
 # each rank reads from exposed windows of rank 0
 target_rank = 0
-MPI.Get(array, target_rank, da.win)
-# finish the communication epoch
+@show da[rank1]
 
 fence(da)
 
@@ -129,4 +132,3 @@ for j in 1:nranks
 end
 
 free(da)
-=#
