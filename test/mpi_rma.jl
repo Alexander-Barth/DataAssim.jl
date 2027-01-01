@@ -30,6 +30,11 @@ function OneSideDistribArray(da::DistribArray)
     return OneSideDistribArray(da,win)
 end
 
+fence(A::OneSideDistribArray,assert = 0) = MPI.Win_fence(assert, A.win)
+
+free(A::OneSideDistribArray) = MPI.free(A.win)
+
+
 MPI.Init()
 comm = MPI.COMM_WORLD
 nranks = MPI.Comm_size(MPI.COMM_WORLD)
@@ -37,22 +42,21 @@ rank1 = MPI.Comm_rank(MPI.COMM_WORLD)+1
 
 T = Int16
 dim  = 1
-arrays = [ones(T,10) .+ T(10*i) for i = 1:nranks]
+#arrays = [ones(T,nranks) .+ T(10*i) for i = 1:nranks]
+arrays = [ones(T,5) .+ T(10*i) for i = 1:nranks]
+#arrays = [T(10*i) for i = 1:nranks]
 CA = cat(arrays...,dims=dim)
 
 array = arrays[rank1]
 
-da = DistribArray(comm,array,dim)
+da = OneSideDistribArray(DistribArray(comm,array,dim))
 
-osda = OneSideDistribArray(da)
-
-#win = osda.win
-win = MPI.Win_create(array, comm)
-
-#### first, let's MPI.Put on all ranks
+win = da.win
 
 # start the communication epoch
-MPI.Win_fence(0, win)
+
+fence(da)
+
 # each rank writes to exposed windows of rank 0
 # Signature: obj, target_rank, target_displacement, window
 obj = rank1 - 1
@@ -62,7 +66,8 @@ target_displacement = rank1 - 1
 MPI.Put(obj, target_rank, target_displacement, win)
 
 # finish the communication epoch
-MPI.Win_fence(0, win)
+fence(da)
+
 # print window content on all ranks
 for j in 1:nranks
     if rank1 == j
@@ -76,12 +81,15 @@ rank1 == 1 && println()
 #### now, let's MPI.Get on all ranks
 
 # start the communication epoch
-MPI.Win_fence(0, win)
+fence(da)
+
 # each rank reads from exposed windows of rank 0
 target_rank = 0
 MPI.Get(array, target_rank, win)
 # finish the communication epoch
-MPI.Win_fence(0, win)
+
+fence(da)
+
 # print window content on all ranks
 for j in 1:nranks
     if rank1 == j
@@ -91,5 +99,4 @@ for j in 1:nranks
     MPI.Barrier(comm)
 end
 
-# free window
-MPI.free(win)
+free(da)
