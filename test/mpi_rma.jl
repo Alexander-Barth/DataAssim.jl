@@ -22,7 +22,7 @@ function DistribArray(comm::MPI.Comm,array::AbstractArray{T,N},dim::Integer) whe
 end
 
 
-function locate(da::DistribArray,inds...)
+function locate(da::DistribArray{T,N},inds...) where {T,N}
     ends = zeros(Int,length(da.shapes) + 1)
     for i = 1:length(da.shapes)
         ends[i+1] += da.shapes[i][dim]
@@ -59,18 +59,25 @@ function OneSideDistribArray(da::DistribArray)
 end
 
 fence(A::OneSideDistribArray,assert = 0) = MPI.Win_fence(assert, A.win)
-
 free(A::OneSideDistribArray) = MPI.free(A.win)
 
+function OneSideDistribArray(f::Function,da::DistribArray)
+    A = OneSideDistribArray(da);
+    try
+        f(A)
+    finally
+        free(A)
+    end
+end
 
 function setindex!(A::OneSideDistribArray{T}, X, inds...) where T
-    target_rank1, target_ind = locate(da.da,inds...)
+    target_rank1, target_ind = locate(A.da,inds...)
     target_displacement = target_ind - 1
     MPI.Put(T[X], 1, target_rank1-1, target_displacement, A.win)
 end
 
 function getindex(A::OneSideDistribArray{T}, inds...) where T
-    target_rank1, target_ind = locate(da.da,inds...)
+    target_rank1, target_ind = locate(A.da,inds...)
     target_displacement = target_ind - 1
     X = zeros(T,1)
     MPI.Get(X, 1, target_rank1-1, target_displacement, A.win)
